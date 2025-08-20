@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Monde Ouvert Voitures</title>
+<style>
+body { font-family: Arial, sans-serif; background:#111; color:#fff; margin:0; overflow:hidden;}
+#game-container { position:relative; width:100vw; height:70vh; background:#333;}
+#hud { position:absolute; top:10px; left:10px; background:rgba(0,0,0,0.5); padding:10px; border-radius:8px;}
+#shop { padding:20px; background:#222;}
+button { margin:5px; padding:10px; cursor:pointer;}
+#joystick { position:absolute; bottom:50px; left:50px; width:100px; height:100px; border-radius:50%; background:rgba(255,255,255,0.2);}
+#knob { position:absolute; width:50px; height:50px; border-radius:50%; background:rgba(255,255,255,0.5); top:25px; left:25px;}
+#minimap { position:absolute; top:10px; right:10px; width:150px; height:150px; background:rgba(0,0,0,0.5); border:2px solid #fff;}
+</style>
+</head>
+<body>
+<h1>Monde Ouvert Voitures</h1>
+
+<div id="game-container">
+  <canvas id="gameCanvas"></canvas>
+  <div id="hud">
+    <div>Talks: <span id="talks">∞</span></div>
+    <div>Vitesse: <span id="speed">0</span> km/h</div>
+    <div>Voiture: <span id="currentCar">Felili</span></div>
+  </div>
+  <div id="joystick"><div id="knob"></div></div>
+  <canvas id="minimap"></canvas>
+</div>
+
+<div id="shop">
+  <h2>Shop de Voitures</h2>
+  <button onclick="buyCar('Felili')">Felili</button>
+  <button onclick="buyCar('Limbili')">Limbili</button>
+  <button onclick="buyCar('Poche')">Poche</button>
+  <button onclick="buyCar('Fenix')">Fenix</button>
+  <button onclick="buyCar('Daci')">Daci</button>
+  <button onclick="buyCar('Corve')">Corve</button>
+</div>
+
+<script>
+// Voitures et monnaie
+const cars = ["Felili","Limbili","Poche","Fenix","Daci","Corve"];
+let currentCar = "Felili";
+let talks = Infinity;
+let speed = 0;
+
+// Affichage initial
+document.getElementById('talks').innerText = "∞";
+document.getElementById('currentCar').innerText = currentCar;
+document.getElementById('speed').innerText = speed;
+
+// Changer de voiture
+function buyCar(car){
+  currentCar = car;
+  document.getElementById('currentCar').innerText = currentCar;
+  alert(`Voiture ${car} sélectionnée ! (Argent illimité VIP)`);
+}
+
+// Canvas principal
+let canvas = document.getElementById("gameCanvas");
+let ctx = canvas.getContext("2d");
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight*0.7;
+
+// Mini-map
+let minimap = document.getElementById("minimap");
+let mapCtx = minimap.getContext("2d");
+minimap.width = 150;
+minimap.height = 150;
+
+// Position voiture
+let carX = canvas.width/2;
+let carY = canvas.height/2;
+
+// Direction et joystick
+let dirX = 0, dirY = 0;
+
+// Joystick tactile
+let knob = document.getElementById("knob");
+let dragging = false;
+let startX, startY;
+
+knob.addEventListener("touchstart", function(e){
+  dragging = true;
+  startX = e.touches[0].clientX;
+  startY = e.touches[0].clientY;
+});
+
+knob.addEventListener("touchmove", function(e){
+  if(!dragging) return;
+  let x = e.touches[0].clientX - startX;
+  let y = e.touches[0].clientY - startY;
+  let max = 40;
+  if(x>max)x=max;if(x<-max)x=-max;
+  if(y>max)y=max;if(y<-max)y=-max;
+  knob.style.transform = `translate(${x}px,${y}px)`;
+  dirX = x/40;
+  dirY = y/40;
+});
+
+knob.addEventListener("touchend", function(e){
+  dragging = false;
+  knob.style.transform = `translate(0px,0px)`;
+  dirX = 0; dirY = 0;
+});
+
+// Contrôles clavier
+let keys = {};
+document.addEventListener("keydown", (e)=>{ keys[e.key]=true; });
+document.addEventListener("keyup", (e)=>{ keys[e.key]=false; });
+
+// Boucle du jeu
+function gameLoop(){
+  ctx.fillStyle="#444";
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+
+  // Clavier
+  if(keys["ArrowUp"]) dirY=-1;
+  if(keys["ArrowDown"]) dirY=1;
+  if(keys["ArrowLeft"]) dirX=-1;
+  if(keys["ArrowRight"]) dirX=1;
+
+  // Déplacer voiture
+  carX += dirX*5;
+  carY += dirY*5;
+
+  // Limites canvas
+  if(carX<0) carX=0;
+  if(carX>canvas.width) carX=canvas.width;
+  if(carY<0) carY=0;
+  if(carY>canvas.height) carY=canvas.height;
+
+  // Calcul vitesse
+  speed = Math.floor(Math.sqrt(dirX*dirX + dirY*dirY)*100);
+  document.getElementById("speed").innerText = speed;
+
+  // Dessiner voiture
+  ctx.fillStyle="red";
+  ctx.fillRect(carX-25,carY-12,50,25);
+
+  // Mini-map
+  mapCtx.fillStyle="black";
+  mapCtx.fillRect(0,0,minimap.width,minimap.height);
+  mapCtx.fillStyle="red";
+  let miniX = (carX/canvas.width)*minimap.width;
+  let miniY = (carY/canvas.height)*minimap.height;
+  mapCtx.fillRect(miniX-5, miniY-5, 10,10);
+
+  requestAnimationFrame(gameLoop);
+}
+
+gameLoop();
+</script>
+</body>
+</html>
